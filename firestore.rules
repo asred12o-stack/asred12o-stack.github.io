@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function login() { return request.auth != null; }
+    function okName(n) { return n is string && n.size() >= 1 && n.size() <= 12; }
+    function okRank(d) {
+      return d.keys().hasOnly(['name', 't', 'k', 'lv', 'ch', 'sk', 'at'])
+        && okName(d.name) && d.t is int && d.t >= 0 && d.t <= 86400
+        && d.k is int && d.k >= 0 && d.k <= 10000000
+        && d.lv is int && d.ch is int && d.sk is int && d.at is int;
+    }
+
+    // 내 게임 기록: 나만 읽고 쓴다
+    match /users/{uid}/{doc=**} {
+      allow read, write: if login() && me() == uid;
+    }
+    // 닉네임과 친구 코드: 로그인한 사람이 볼 수 있고 나만 바꾼다
+    match /profiles/{uid} {
+      allow read: if login();
+      allow create, update: if login() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'code', 'ch', 'sk', 'lv', 'at', 'bn', 'bh'])
+        && okName(request.resource.data.name)
+        && request.resource.data.code is string && request.resource.data.code.size() == 6;
+      allow delete: if login() && me() == uid;
+    }
+    // 도전 랭킹: 보통과 하드
+    match /rank_n/{uid} {
+      allow read: if login();
+      allow create, update: if login() && me() == uid && okRank(request.resource.data);
+    }
+    match /rank_h/{uid} {
+      allow read: if login();
+      allow create, update: if login() && me() == uid && okRank(request.resource.data);
+    }
+    // 친구: 두 사람만 보고, 받은 사람만 수락한다
+    match /friends/{id} {
+      allow read: if login() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if login() && request.resource.data.keys().hasOnly(['from', 'to', 'name', 'st', 'at'])
+        && request.resource.data.from == me() && request.resource.data.to is string
+        && request.resource.data.to != me() && request.resource.data.st == 'p'
+        && okName(request.resource.data.name)
+        && id == me() + '_' + request.resource.data.to;
+      allow update: if login() && resource.data.to == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+        && request.resource.data.st == 'a';
+      allow delete: if login() && (resource.data.from == me() || resource.data.to == me());
+    }
+  }
+}
