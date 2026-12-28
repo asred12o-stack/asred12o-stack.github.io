@@ -2309,6 +2309,7 @@ function talScene(dt){x.setTransform(D,0,0,D,0,0);x.globalAlpha=1;x.globalCompos
 function goSel(){wake();dock(0);choose(who);show('sel');refresh()}
 /* ===== 우편함: 새 편지는 맨 위에 한 줄 더한다. id는 한 번 정하면 바꾸지 않는다. 읽거나 받은 편지는 SV.ml에 남는다 ===== */
 const MAILS=[
+ {id:'patch-1228a',t:'패치가 적용됐어요',d:'2026.12.28',b:'이번 패치에서 바뀐 점이에요.\n\n우편함이 생겼어요. 앞으로 패치 소식과 선물을 여기로 보내 드려요.\n캐릭터 창이 반투명해지고, 스킨을 고르면 크게 볼 수 있어요.\n오래 하면 화면이 흐려지던 문제를 고쳤어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'news-1',t:'새 소식이 도착했어요',d:'2026.12.28',b:'모든 무기에 두 번째 진화가 생겼어요. 도감에서 원하는 무기를 열어 보세요.\n여우 구슬과 월궁 항아의 만월 강림도 새 모습으로 바뀌었어요.'},
  {id:'hello-1',t:'달나라에 온 걸 환영해요',d:'2026.12.28',b:'반가워요! 떡을 넉넉히 찧어 두고 기다렸어요.\n작은 선물을 함께 보내요. 오늘 밤도 잘 부탁해요.',dia:100,gold:1000}];
 const mNew=()=>MAILS.filter(m=>!SV.ml.includes(m.id)),mGift=m=>(m.dia?`<span><img alt="보석" src="${url.dia}">${m.dia.toLocaleString()}</span>`:'')+(m.gold?`<span><img alt="골드" src="${url.coin}">${m.gold.toLocaleString()}</span>`:'');
