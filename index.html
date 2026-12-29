@@ -3359,6 +3359,7 @@ $('shl').onclick=e=>{const b=e.target.closest('button');if(b)tkAsk(+b.dataset.n,
 function goSel(){wake();dock(0);choose(who);show('sel');refresh()}
 /* ===== 우편함: 새 편지는 맨 위에 한 줄 더한다. id는 한 번 정하면 바꾸지 않는다. 읽거나 받은 편지는 SV.ml에 남는다 ===== */
 const MAILS=[
+ {id:'patch-1229ze',t:'버그로 늘어난 재화 되돌리기',d:'2026.12.29',b:'오늘 저녁, 홍매 불새로 싸우는 동안 장비 뽑기가 저절로 돌아가서 골드와 보석이 엄청나게 늘어나는 버그가 있었어요.\n\n그 버그로 들어온 만큼의 골드와 보석을 되돌렸어요. 이미 쓴 만큼 모자라면 0에서 멈춰요. 레벨, 스킨, 장비와 버그를 겪지 않은 친구의 재화는 그대로예요.\n\n혼란을 드려서 미안해요!\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1229zd',t:'로비에서 몸이 사라지던 모습',d:'2026.12.29',b:'로비에서 캐릭터가 엎드려 쉴 때 몸이 잘린 것처럼 보이던 모습을 고쳤어요. 이제 모든 캐릭터가 로비에서 온몸을 보여 줘요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1229zc',t:'루트를 따라가는 두 번째 진화',d:'2026.12.29',b:'이제 무기의 두 번째 진화를 고를 수 있어요!\n\n기본 무기를 뺀 18가지 무기에 새로운 두 번째 진화가 생겼어요. ★10이 되면 새 진화와 원래 진화 중에서 하나를 골라요.\n\n내가 고른 진화 루트와 같은 원소가 언제나 하나는 있어요. 불 루트로 키운 부채는 불부채로, 얼음 루트로 키운 달은 얼음 달로 이어갈 수 있어요. 내 루트와 맞는 쪽에는 \'내 루트!\'라고 표시돼요.\n\n보석으로 한 번 열면 그 무기의 두 번째 진화가 모두 열려요. 이미 열어 둔 무기는 새 진화도 바로 쓸 수 있어요!\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1229zb',t:'안 보이던 무기와 새 봉황',d:'2026.12.29',b:'홍매 불새처럼 5성 스킨의 무기가 안 보이던 버그를 고쳤어요. 불편하게 해서 정말 미안해요!\n\n봉황 무기와 시너지의 불사조를 모두 새로 그렸어요. 긴 목과 겹겹의 깃, 흐르는 불꽃 꼬리를 가진 진짜 봉황이에요.\n\n칡넝쿨은 줄기가 서로 꼬이고 잎이 세 장씩 달린 진짜 덩굴이 됐어요. 별, 물방울, 회오리 같은 물건에 붙어 있던 눈도 모두 지웠어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
@@ -3539,6 +3540,10 @@ function acTick(){if(!ACW||BNX||AC9.bad||mode!='play'||!G||!p||document.hidden){
 /* 배속 프로그램은 기기의 시계까지 속이므로 서버 시계와 견준다. 통신 사정으로 틀릴 수 있어 신고만 한다 */
 async function acSpd(){const o=as7,N=Date.now();if(o&&o.id==G.id&&N-o.n<18e4&&G.t-o.t<18e4/1000)return;if(as7&&as7.b)return;const id=G.id,t=G.t;as7={...(o||{}),b:1};try{const r=await fetch('manifest.json?t='+N,{method:'HEAD',cache:'no-store'}),s=Date.parse(r.headers.get('date'))/1000+(+r.headers.get('age')||0);if(!Number.isFinite(s)){as7={id,n:N,t,c:0};return}let c=0;if(o&&o.id==id&&o.s){const w=s-o.s,d=t-o.t;c=w>20&&d>w*1.4+30?(o.c||0)+1:0;if(c>1)acFlag('speed',`서버 ${Math.round(w)}초 동안 게임 ${Math.round(d)}초`)}as7={id,n:N,t,s,c}}catch(e){as7={id,n:N,t,c:0}}}
 setInterval(acTick,2000);
+/* 12월 29일 버그로 싸우는 동안 장비 뽑기가 공짜로 돌아 들어온 골드와 보석을 되돌린다. 뽑은 횟수(gp)가 그대로 남아 있어서 한 번에 평균 얼마였는지로 셈한다.
+ 300번까지는 제값을 낸 뽑기로 보고 남긴다. gp가 300이 되니 두 번 되돌리지 않는다 */
+function rb9(){const n=(SV.gp||0)-300;if(n<700)return 0;const s5=.0025/(1-.9975**200),g=Math.round(n*(.5575*200+.26*300)),d=Math.round(n*(.1*4+.08*DUP5[4]+s5*DUP5[5]));SV.gold=Math.max(0,Math.floor(SV.gold-g));SV.tot=Math.max(0,Math.floor((SV.tot||0)-g));SV.dia=Math.max(0,SV.dia-d);SV.gp=300;save();refresh();return[g,d]}
+setInterval(()=>{if(cloud&&!conf&&!BNX&&!owner&&!meDv()&&(mode=='lob'||mode=='title')&&rb9())msg('버그로 늘어난 골드와 보석을 되돌렸어요')},1500);
 /* ----- 개발자용 벤 관리 ----- */
 const AR9=['핵 또는 조작 프로그램 사용','기록 조작','다른 사람 사칭','나쁜 닉네임','비정상적인 이용'],AF9={speed:'게임 속도가 서버 시간보다 빨라요',rich:'가진 골드나 보석이 아주 많아요'},AT9=[[1,'1일'],[7,'7일'],[30,'30일'],[0,'영구']];
 let AD9={B:[],F:[],R:[],sel:null,why:0,sure:-1,m:'',q:'',ld:0};
