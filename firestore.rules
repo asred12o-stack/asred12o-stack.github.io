@@ -1,42 +1,96 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function me() { return request.auth.uid; }
     function login() { return request.auth != null; }
-    function okName(n) { return n is string && n.size() >= 1 && n.size() <= 12; }
+    function me() { return request.auth.uid; }
+    function dev() { return login() && me() in ['VwHtg3HcvBR9lNVdMmrwQq0HrUs1']; }
+    function nowMs() { return request.time.toMillis(); }
+
+    // 벤: bans/{계정 번호} 문서가 있고 기간이 남아 있으면 막는다 (until 0 = 영구)
+    function banned(u) {
+      return exists(/databases/$(database)/documents/bans/$(u))
+        && (get(/databases/$(database)/documents/bans/$(u)).data.until == 0
+          || get(/databases/$(database)/documents/bans/$(u)).data.until > nowMs());
+    }
+    function mine(uid) { return login() && me() == uid; }
+
+    // 게임에서 나올 수 없는 값은 서버가 받지 않는다
+    function okName(n) {
+      return n is string && n.size() >= 1 && n.size() <= 12
+        && (dev() || !n.matches('.*(개발자|운영자|관리자|달의 ?창조자).*'));
+    }
+    function okLv(v) {
+      return v is int && v >= 0 && v < 100000000 && v % 1000 <= 120 && v % 1000000 < 101000
+        && (v < 99000000 || dev());
+    }
+    function okSkin(d) {
+      return d.ch is int && d.ch >= 0 && d.ch <= 9 && d.sk is int && d.sk >= 0 && d.sk <= 9;
+    }
     function okRank(d) {
       return d.keys().hasOnly(['name', 't', 'k', 'lv', 'ch', 'sk', 'at'])
-        && okName(d.name) && d.t is int && d.t >= 0 && d.t <= 86400
-        && d.k is int && d.k >= 0 && d.k <= 10000000
-        && d.lv is int && d.ch is int && d.sk is int && d.at is int;
+        && okName(d.name) && okLv(d.lv) && okSkin(d) && d.at is int
+        && d.t is int && d.t >= 0 && d.t <= 43200
+        && d.k is int && d.k >= 0 && d.k <= d.t * 250 + 2000;
+    }
+    function okProfile(d) {
+      return d.keys().hasOnly(['name', 'code', 'ch', 'sk', 'lv', 'at', 'bn', 'bh'])
+        && okName(d.name) && okLv(d.lv) && okSkin(d)
+        && d.code is string && d.code.size() == 6;
+    }
+    // 게임이 스스로 거는 벤: 자기 계정에만, 5일보다 길게만 걸 수 있다
+    function okAuto(d) {
+      return d.keys().hasOnly(['why', 'by', 'at', 'until', 'name', 'info'])
+        && d.by == 'auto' && d.at is int && d.until is int
+        && (d.until == 0 || d.until > nowMs() + 432000000)
+        && d.why is string && d.why.size() <= 20
+        && d.name is string && d.name.size() <= 12
+        && d.info is string && d.info.size() <= 200;
+    }
+    function okFlag(d) {
+      return d.keys().hasOnly(['why', 'at', 'name', 'info'])
+        && d.at is int && d.why is string && d.why.size() <= 20
+        && d.name is string && d.name.size() <= 12
+        && d.info is string && d.info.size() <= 200;
     }
 
     // 내 게임 기록: 나만 읽고 쓴다
     match /users/{uid}/{doc=**} {
-      allow read, write: if login() && me() == uid;
+      allow read, write: if mine(uid);
     }
-    // 닉네임과 친구 코드: 로그인한 사람이 볼 수 있고 나만 바꾼다
+    // 닉네임과 친구 코드
     match /profiles/{uid} {
       allow read: if login();
-      allow create, update: if login() && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'code', 'ch', 'sk', 'lv', 'at', 'bn', 'bh'])
-        && okName(request.resource.data.name)
-        && request.resource.data.code is string && request.resource.data.code.size() == 6;
-      allow delete: if login() && me() == uid;
+      allow create, update: if mine(uid) && okProfile(request.resource.data) && !banned(uid);
+      allow delete: if mine(uid);
     }
     // 도전 랭킹: 보통과 하드
     match /rank_n/{uid} {
       allow read: if login();
-      allow create, update: if login() && me() == uid && okRank(request.resource.data);
+      allow create, update: if mine(uid) && okRank(request.resource.data) && !banned(uid);
+      allow delete: if mine(uid) || dev();
     }
     match /rank_h/{uid} {
       allow read: if login();
-      allow create, update: if login() && me() == uid && okRank(request.resource.data);
+      allow create, update: if mine(uid) && okRank(request.resource.data) && !banned(uid);
+      allow delete: if mine(uid) || dev();
+    }
+    // 벤 목록: 본인과 개발자만 보고, 푸는 건 개발자만 한다
+    match /bans/{uid} {
+      allow read: if mine(uid) || dev();
+      allow create: if dev() || (mine(uid) && okAuto(request.resource.data));
+      allow update: if dev() || (mine(uid) && !banned(uid) && okAuto(request.resource.data));
+      allow delete: if dev();
+    }
+    // 의심 신고: 개발자만 본다
+    match /flags/{uid} {
+      allow read, delete: if dev();
+      allow create, update: if mine(uid) && okFlag(request.resource.data);
     }
     // 친구: 두 사람만 보고, 받은 사람만 수락한다
     match /friends/{id} {
       allow read: if login() && (resource.data.from == me() || resource.data.to == me());
-      allow create: if login() && request.resource.data.keys().hasOnly(['from', 'to', 'name', 'st', 'at'])
+      allow create: if login() && !banned(me())
+        && request.resource.data.keys().hasOnly(['from', 'to', 'name', 'st', 'at'])
         && request.resource.data.from == me() && request.resource.data.to is string
         && request.resource.data.to != me() && request.resource.data.st == 'p'
         && okName(request.resource.data.name)
