@@ -53,6 +53,19 @@ service cloud.firestore {
         && d.info is string && d.info.size() <= 200;
     }
 
+    // 채팅: 닉네임은 내 프로필과 같아야 하고, 3초에 하나씩만 쓸 수 있다
+    function canChat(u) {
+      return !exists(/databases/$(database)/documents/mutes/$(u))
+        || get(/databases/$(database)/documents/mutes/$(u)).data.until <= nowMs();
+    }
+    function okChat(d) {
+      return d.keys().hasOnly(['u', 'name', 'm', 'ch', 'sk', 'lv', 'at'])
+        && d.u == me() && okName(d.name) && okLv(d.lv) && okSkin(d)
+        && d.name == get(/databases/$(database)/documents/profiles/$(me())).data.name
+        && d.m is string && d.m.size() >= 1 && d.m.size() <= 200
+        && d.at == request.time;
+    }
+
     // 내 게임 기록: 나만 읽고 쓴다
     match /users/{uid}/{doc=**} {
       allow read, write: if mine(uid);
@@ -85,6 +98,37 @@ service cloud.firestore {
     match /flags/{uid} {
       allow read, delete: if dev();
       allow create, update: if mine(uid) && okFlag(request.resource.data);
+    }
+    // 전체 채팅: 로그인한 사람은 모두 보고, 지우는 건 쓴 사람과 개발자만 한다
+    match /chat/{id} {
+      allow read: if login();
+      allow create: if login() && okChat(request.resource.data) && !banned(me()) && canChat(me())
+        && getAfter(/databases/$(database)/documents/chatt/$(me())).data.id == id
+        && getAfter(/databases/$(database)/documents/chatt/$(me())).data.at == request.time;
+      allow delete: if login() && (resource.data.u == me() || dev());
+    }
+    // 마지막으로 채팅을 쓴 때: 3초가 지나야 다시 적을 수 있다
+    match /chatt/{uid} {
+      allow create: if mine(uid) && request.resource.data.keys().hasOnly(['at', 'id'])
+        && request.resource.data.at == request.time;
+      allow update: if mine(uid) && request.resource.data.keys().hasOnly(['at', 'id'])
+        && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(3, 's');
+    }
+    // 채팅 금지: 본인과 개발자만 보고, 개발자만 건다
+    match /mutes/{uid} {
+      allow read: if mine(uid) || dev();
+      allow write: if dev();
+    }
+    // 채팅 신고: 개발자만 본다
+    match /reports/{id} {
+      allow read, delete: if dev();
+      allow create: if login() && request.resource.data.keys().hasOnly(['u', 'name', 'm', 'by', 'at'])
+        && request.resource.data.by == me() && id.matches('.*_' + me())
+        && request.resource.data.u is string && request.resource.data.u.size() <= 128
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.m is string && request.resource.data.m.size() <= 200
+        && request.resource.data.at is int;
     }
     // 친구: 두 사람만 보고, 받은 사람만 수락한다
     match /friends/{id} {
