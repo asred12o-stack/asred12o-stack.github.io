@@ -1219,7 +1219,7 @@ const BC={b0:'#ff5a4a',b1:'#ff8fc0',b2:'#ffb04a',b3:'#c8a8ff',b4:'#ff8a3a',b5:'#
 
 /* ===== 원소: f 불, w 물, i 얼음, e 전기, d 어둠, l 빛 =====
    무기마다 [기본, 진화 1, 진화 2]의 원소가 있고, 맞은 적에게 그 원소의 상태가 걸린다 */
-const ELN={f:['불','화상','#ff7a3a','공격력에 비례한 불 피해를 3초 동안 계속 준다'],w:['물','침수','#3aa8f0','물 피해를 더 주고, 2.5초 동안 이동 속도를 50% 늦춘다 (보스는 30%)'],i:['얼음','동상','#7fdcff','얼음 피해를 더 주고, 0.5초 동안 움직이지 못하게 한다'],e:['전기','전도','#ffd23c','3초 동안 감전된다. 맞은 횟수만큼 전기 피해가 커진다'],d:['어둠','침식','#a45aff','적의 최대 체력을 10% 깎는다. 2.5초마다 다시 걸리고, 보스에게는 한 번만 걸린다'],g:['대지','파열','#d8a058','3초 동안 파열이 걸린다. 파열된 적이 맞을 때마다 그 피해의 50%가 주변 적에게 터진다'],l:['빛','광명','#ffe88a','받는 피해가 10% 늘고, 내 이동 속도에 비례한 피해를 5번 준다']};
+const ELN={f:['불','화상','#ff7a3a','공격력에 비례한 불 피해를 3초 동안 계속 준다'],w:['물','침수','#3aa8f0','물 피해를 더 주고, 2.5초 동안 이동 속도를 50% 늦춘다 (보스는 30%)'],i:['얼음','동상','#7fdcff','얼음 피해를 더 주고, 0.5초 동안 움직이지 못하게 한다'],e:['전기','전도','#ffd23c','3초 동안 감전된다. 무기에 맞은 횟수만큼 전기 피해가 커진다 (15번까지)'],d:['어둠','침식','#a45aff','적의 최대 체력을 10% 깎는다. 2.5초마다 다시 걸리고, 보스에게는 한 번만 걸린다'],g:['대지','파열','#d8a058','3초 동안 파열이 걸린다. 파열된 적이 맞을 때마다 그 피해의 50%가 주변 적에게 터진다'],l:['빛','광명','#ffe88a','받는 피해가 10% 늘고, 내 이동 속도에 비례한 피해를 5번 준다']};
 const CHEL=['l','e','w','f','g'],ELW={rock:'ggg',pil:'ggg',quak:'ggg',vine:'ggg',sand:'ggg',bolt:'lll',orbit:'lll',bomb:'wlw',zap:'eee',aura:'ldi',fan:'ifi',star:'llf',moon:'lfi',ice:'iii',orb:'dfd',drum:'eee',mine:'ddd',sword:'eee',bub:'www',fea:'fff',beam:'lld',pet:'lfd',torn:'wei'};
 const elOf=src=>src=='thorn'||src=='el'?'':src=='syn'||src=='gear'?CHEL[who]:is3(src)?BW[src]!=null?CHEL[BW[src]]:x3o(src).el:ELW[src]?ELW[src][E(src)]:'',ELK='fwiedlg';
 const elI=c=>mk(40,40,k=>{const col=ELN[c][2];k.fillStyle=mix(col,'#0a0824',.72);k.beginPath();k.arc(0,0,18,0,TAU);k.fill();k.strokeStyle=col;k.lineWidth=2.6;k.stroke();
@@ -1242,12 +1242,12 @@ function elHit(e,d,c){e.eA=1;if(e.eT==null)e.eT=.5;
  if(c=='f'){const o=e.fN>0?e.fD||0:0;e.fN=6+(p.s.xf||0);e.fD=Math.max(o,d*.1*elP()*(1+.25*(p.s.xf||0)))}
  else if(c=='w'){e.wT=2.5+.4*(p.s.xw||0);elDmg(e,d*.12*elP(),'w')}
  else if(c=='i'){elDmg(e,d*.12*elP()*(1+.25*(p.s.xi||0)),'i');if(!(e.iC>T)){e.iC=T+(e.boss?5:2);e.fz=Math.max(e.fz||0,.5+.1*(p.s.xi||0))}}
- else if(c=='e'){if(!(e.cT>0))e.cS=0;e.cT=3;e.cD=Math.max(e.cS?e.cD||0:0,d*.08*elP()*(1+.25*(p.s.xe||0)))}
+ else if(c=='e'){if(!(e.cT>0))e.cS=0;e.cT=3;const n=d*.08*elP()*(1+.25*(p.s.xe||0));if(!e.cS||!(e.cX>T)||n>=e.cD){e.cD=n;e.cX=T+3}}
  else if(c=='d'){/* 최대 체력을 10% 깎고, 지금 체력도 깎인 만큼 함께 줄인다 */if(!(e.dC>T)&&!(e.boss&&e.dX)){const m=e.mh*(.1+.01*(p.s.xd||0));e.dC=T+2.5;e.dX=1;e.dN=5;e.mh-=m;e.dP=1;elDmg(e,m,'d');e.dP=0}}
  else if(c=='g')e.gT=3+.5*(p.s.xr||0);
  else e.lN=5}
 /* 원소 피해: 무기 피해와 따로 계산하고, 원소 색 숫자로 뜬다 */
-function elDmg(e,d,c){if(e.dead||!(d>0))return;if(!e.dP)d*=(e.boss?1+sb('bos'):1)*(e.lN>0?lgt():1)*(e.wT>0?wtr():1)*rnd(.9,1.1);const cr=!e.dP&&R()<.04+.08*(p.s.crit||0)+sb('crit');if(cr)d*=2+sb('cdm');G.eld=(G.eld||0)+Math.min(d,Math.max(0,e.hp));G.by.el=(G.by.el||0)+Math.min(d,e.hp);e.hp-=d;if(e.cT>0)e.cS=Math.min(cMax(),(e.cS||0)+1);if(num.length<(cr?44:34)&&(cr||e.boss||R()<(lq?.25:.5)))num.push({c:cr,dt:1,el:3+ELK.indexOf(c),x:e.x+rnd(-12,12),y:e.y-e.r+rnd(-4,8),t:.6,v:Math.max(1,Math.round(d))});if(e.hp<=0)die(e)}
+function elDmg(e,d,c){if(e.dead||!(d>0))return;if(!e.dP)d*=(c=='e'?1:(e.boss?1+sb('bos'):1)*(e.lN>0?lgt():1)*(e.wT>0?wtr():1))*rnd(.9,1.1);const cr=!e.dP&&R()<.04+.08*(p.s.crit||0)+sb('crit');if(cr)d*=2+sb('cdm');G.eld=(G.eld||0)+Math.min(d,Math.max(0,e.hp));G.by.el=(G.by.el||0)+Math.min(d,e.hp);e.hp-=d;if(num.length<(cr?44:34)&&(cr||e.boss||R()<(lq?.25:.5)))num.push({c:cr,dt:1,el:3+ELK.indexOf(c),x:e.x+rnd(-12,12),y:e.y-e.r+rnd(-4,8),t:.6,v:Math.max(1,Math.round(d))});if(e.hp<=0)die(e)}
 function elTick(e,dt){if(e.wT>0)e.wT-=dt;if(e.cT>0)e.cT-=dt;if(e.gT>0)e.gT-=dt;if((e.eT-=dt)>0)return;e.eT=.5;
  if(e.fN>0){e.fN--;elDmg(e,e.fD,'f')}
  if(!e.dead&&e.cT>0)elDmg(e,e.cD*Math.max(1,e.cS||0),'e');
@@ -3553,6 +3553,7 @@ $('shl').onclick=e=>{const b=e.target.closest('button');if(b)tkAsk(+b.dataset.n,
 function goSel(){wake();dock(0);choose(who);show('sel');refresh()}
 /* ===== 우편함: 새 편지는 맨 위에 한 줄 더한다. id는 한 번 정하면 바꾸지 않는다. 읽거나 받은 편지는 SV.ml에 남는다 ===== */
 const MAILS=[
+ {id:'patch-1230m',t:'전도 피해를 바로잡았어요',d:'2026.12.30',b:'전기 무기의 전도 피해가 설명보다 훨씬 크게 들어가던 문제를 고쳤어요. 전도 피해가 스스로를 맞은 횟수로 세어서 혼자 계속 커지고 있었어요. 이제 무기에 맞은 횟수만큼만, 15번까지 커져요.\n\n강한 공격 한 번의 전도 피해가 끝없이 이어지던 것과, 보스 피해 보너스가 두 번 곱해지던 것도 함께 고쳤어요. 그래서 둥둥 북과 번개 부적, 백호의 피해가 전보다 줄어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1230l',t:'뇌룡이 금빛 용이 됐어요',d:'2026.12.30',b:'뇌룡 승천의 용이 금빛 뇌룡으로 바뀌었어요. 황금빛 갈기와 갈색 뿔, 매화 매듭 장식을 달고 금빛 번개를 두른 채 적 사이를 날아다녀요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1230k',t:'뇌룡과 뇌호를 수묵화로 새로 그렸어요',d:'2026.12.30',b:'뇌룡 승천의 용과 뇌호 강림의 호랑이를 붓으로 그린 먹 그림으로 바꿨어요.\n\n뇌룡은 푸른 물감이 번지는 비늘과 먹빛 뿔, 바람에 날리는 갈기를 가졌고, 긴 몸이 부드럽게 휘어지며 적 사이를 헤집어요. 뇌호는 먹 줄무늬를 휘날리며 진짜 호랑이처럼 네 발로 내달려요. 백호 환영무의 호랑이도 같은 모습으로 바뀌었어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1230j',t:'지룡이 진짜 용이 됐어요',d:'2026.12.30',b:'해태의 땅 가르기를 새로 만들었어요. 땅이 용암을 드러내며 구불구불 갈라지고, 이제 정해진 방향이 아니라 무작위 방향으로 쉬지 않고 뻗어 나가요.\n\n지룡 등줄기는 돌기둥 대신 진짜 지룡이 나와요. 비늘과 옥빛 가시가 달린 등줄기가 땅을 뚫고 내달리고, 끝에서 머리를 내밀어 포효해요.\n\n채팅에서는 내 글에도 프로필 사진과 닉네임이 보여요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
