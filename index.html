@@ -2775,7 +2775,7 @@ function gSort(L,LT){for(const b of gE){if(gHid(b))continue;const k=b.k;if(k=='c
   if(k=='rs'){for(let i=0;i<b.n;i++)L.push([b.y+Math.sin(i/b.n*TAU+b.sd)*b.r*.62,()=>gItem(b,1,i)]);continue}
   if(k=='vn'){const n=b.fo?7:b.r>70?5:3;for(let i=0;i<n+(b.fo?0:1);i++){const a=i/n*TAU+(b.fo?T*.3:b.sd);L.push([i==n?b.y+10:b.y+Math.sin(a)*b.r*(b.fo?.84:b.r>70?.62:.52)*.7+8,()=>gItem(b,1,i)])}continue}
   if(k=='sd'&&b.fo){L.push([b.y-b.r*.5,()=>gItem(b,0,1)],[b.y+b.r*.55,()=>gItem(b,1)]);continue}
-if(k=='hn'){L.push([b.y+(b.e.boss?90:40),()=>gItem(b,1)]);LT.push([b.x,b.y,170,.7]);continue}
+if(k=='hn'){L.push([b.y+(b.e.boss?90:40),()=>{b.e.boss?BTP.push(()=>gItem(b,1)):gItem(b,1)}]);LT.push([b.x,b.y,170,.7]);continue}
   if(k=='fs'){L.push([b.y-4,()=>gItem(b,1)]);for(const i of[4,11,18]){const q=fsP(b)[0][i];LT.push([b.x+q.x,b.y+q.y,120,.7*clamp((b.m-b.t)*3,0,1)])}continue}
   if(k=='pl'&&(b.pg||b.c||b.big))LT.push([b.x,b.y-20,110,.7]);if(k=='ob')LT.push([b.x,b.y,80,.8]);L.push([b.y+(k=='pl'?14:k=='im'?b.r*.5:k=='ob'?14:18),()=>gItem(b,1)])}
  for(const u of ult)if(u.k[0]=='h')hSort(u,L,LT)}
