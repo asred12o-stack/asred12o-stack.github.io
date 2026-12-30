@@ -430,7 +430,7 @@ function size(){W=innerWidth;H=innerHeight;if(SA9)H=Math.max(H,document.body.off
 addEventListener('resize',()=>{size();kick()});size();
 
 /* ---------- 그림 ---------- */
-const nc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+/* 폰이 메모리를 비우면 미리 그려 둔 그림이 통째로 지워진다. 큰 그림판을 적어 두고 지워졌는지 살핀다 */const CV9=[];let cvL9=0;const nc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;if(w*h>=2e4&&window.WeakRef){CV9.push(new WeakRef(c));c.addEventListener('contextlost',()=>{cvL9=1})}return c};
 const tint=(b,c)=>{const t=nc(b.width,b.height),k=t.getContext('2d');k.drawImage(b,0,0);k.globalCompositeOperation='source-atop';k.fillStyle=c;k.fillRect(0,0,t.width,t.height);return t};
 /* 외곽선, 명암, 달빛 테두리를 한 번만 입혀 둔다 */
 let shut=0,eyed=0,ag=0;
@@ -3639,6 +3639,7 @@ function goShp(n){wake();tone(620,.12,'triangle',.05,930);show('shop');shV={};sh
 function goSel(){wake();unL();dock(0);choose(who);show('sel');refresh()}
 /* ===== 우편함: 새 편지는 맨 위에 한 줄 더한다. id는 한 번 정하면 바꾸지 않는다. 읽거나 받은 편지는 SV.ml에 남는다 ===== */
 const MAILS=[
+ {id:'patch-1230y',t:'사라지던 그림을 고쳤어요',d:'2026.12.30',b:'게임을 켜 둔 채 다른 앱에 다녀오면 캐릭터와 요괴가 안 보이던 문제를 고쳤어요.\n\n그림이 지워진 걸 알아채면 하던 판을 저장하고 화면을 새로 그린 뒤, 하던 곳으로 돌아와요. 전투 중이었다면 일시정지 화면에서 이어서 할 수 있어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1230x',t:'로딩에서 멈추던 문제를 고쳤어요',d:'2026.12.30',b:'일부 기기에서 게임을 켤 때 80%쯤에서 멈추고 다 불러오지 못했다는 글이 나오던 문제를 고쳤어요.\n\n그림 한 장을 펼치지 못해도 다시 해 보고 이어서 켜져요. 불편하게 해서 미안해요!\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'gift-1230a',t:'패치 보상 보석 2,000개',d:'2026.12.30',b:'새 옷을 입은 달토끼 서바이벌, 재미있게 즐기고 있나요?\n\n큰 패치를 기념해서 보석 2,000개를 보내요. 마음에 드는 뽑기에 써 보세요!',dia:2000},
  {id:'patch-1230w',t:'새 옷을 입은 달토끼 서바이벌',d:'2026.12.30',b:'이번에 바뀐 것들이에요.\n\n1. 화면과 단추를 비단 조각, 옻칠 판, 단청 무늬로 새로 꾸몄어요.\n2. 스테이지가 스토리 모드로 바뀌었어요. 지도에서 자리를 고르면 캐릭터가 걸어가고, 도착하면 준비 화면이 열려요.\n3. 랭킹 1, 2, 3등이 단상에 올라가요.\n4. 상점에서 4성 스킨을 골드 500,000에, 치장템을 골드 1,000,000부터 살 수 있어요. 크리스마스 4성은 빠져 있어요.\n5. 매일 새로 열리는 일일 퀘스트가 생겼어요. 업적과 같은 단추에 있어요.\n6. 선물을 받으면 무엇을 받았는지 그림으로 보여 드려요.\n7. 크리스마스와 홍매 불새 픽업이 끝났어요. 남은 뽑기권은 천상 뽑기권으로 바뀌어요.\n8. 무기끼리 피해 차이를 줄였어요. 약하던 무기는 올리고 지나치게 세던 무기는 낮췄어요.\n9. 뽑기 화면에서 용이 날아다니지 않아요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
@@ -3803,7 +3804,7 @@ $('rkp').addEventListener('click',async e=>{if(e.target==$('rkp')||e.target.clos
 $('rkp').addEventListener('keydown',e=>{if(e.key=='Escape'){e.stopPropagation();rkX()}});
 for(const n of['rnk','frd']){const go=e=>{if(e.target.closest('button,a,input'))return;const b=e.target.closest('[data-u]');if(!b)return;if(e.type=='keydown'){if(e.key!='Enter'&&e.key!=' ')return;e.preventDefault()}const u=b.dataset.u,c=n=='rnk'?(RKX[rkh]&&RKX[rkh].A||[]).find(r=>r.id==u):null;goCard(u,n=='rnk'?rkh:0,c)};$(n).addEventListener('click',go);$(n).addEventListener('keydown',go)}
 /* 켜 둔 앱은 새 버전을 모른다. 로비에 있을 때 가끔 확인해서 알려 준다 */
-const BUILD9='1798619385';let up9T=0,up9V='';async function up9(){if(!BUILD9)return;if(!up9V&&Date.now()-up9T>18e4&&!document.hidden){up9T=Date.now();try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'}),v=q.ok?(await q.text()).trim():'';if(/^\d+$/.test(v)&&+v>+BUILD9)up9V=v}catch(e){}}$('upd9').hidden=!(up9V&&['lob','title'].includes(mode))}
+const BUILD9='1798620133';let up9T=0,up9V='';async function up9(){if(!BUILD9)return;if(!up9V&&Date.now()-up9T>18e4&&!document.hidden){up9T=Date.now();try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'}),v=q.ok?(await q.text()).trim():'';if(/^\d+$/.test(v)&&+v>+BUILD9)up9V=v}catch(e){}}$('upd9').hidden=!(up9V&&['lob','title'].includes(mode))}
 if(BUILD9){setInterval(up9,4000);$('upd9').onclick=()=>{$('upd9').disabled=true;try{save()}catch(e){}setTimeout(()=>location.replace(location.pathname+'?v='+up9V),700)}}
 $('rkb').onclick=goRnk;$('frb').onclick=goFrd;$('rkk').onclick=$('frk').onclick=()=>goHome();for(const i of[0,1]){$('rh'+i).onclick=()=>{wake();rkh=i;rkDraw()};$('rf'+i).onclick=()=>{wake();rkf=i;rkDraw()}}
 $('pfb').onclick=goPrf;$('pfk').onclick=()=>goHome();for(const n of['rnk','frd','prf']){$(n).addEventListener('submit',async e=>{e.preventDefault();wake();const f=e.target,b=f.querySelector('button');b.disabled=true;if(f.id=='fcf'){const v=$('fci').value;let m;try{m=await frAdd(v)}catch(er){console.error(er);m=socErr(er)}frM=m;if(/요청을 보냈|됐어요/.test(m)){$('fci').value='';tone(880,.2,'triangle',.06,1320)}b.disabled=false;frDraw();return}const m=await pfSet($('nki').value);if(m){$('nke').textContent=m;b.disabled=false;return}frEd=0;tone(880,.2,'triangle',.06,1320);msg('닉네임을 정했어요');prE=0;n=='rnk'?rkDraw():n=='prf'?prD():frDraw()});
@@ -4400,12 +4401,21 @@ function stScene(dt){x.setTransform(D,0,0,D,0,0);x.globalAlpha=1;x.globalComposi
  e.onwheel=v=>{if(!s8w){s8c+=v.deltaY/s8U();kick()}};e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[v.key];if(d&&!s8w){v.preventDefault();const n=clamp(s8n+d,1,20);if(sopen(n))s8Go(n)}else if(v.key=='Enter'&&!s8w)s8Go(s8n)}}
 $('s8g').onclick=()=>{if(!s8w)s8Go(s8n)};$('s8x').onclick=()=>s8Go(s8Nx());
 
+/* ===== 지워진 그림 되살리기: 하던 판을 저장하고, 새로 그린 다음 그 자리로 돌아온다 ===== */
+let cvS9=[];const cvT9=nc(8,8).getContext('2d',{willReadFrequently:true}),cvP9=c=>{cvT9.clearRect(0,0,8,8);cvT9.drawImage(c,0,0,8,8);const d=cvT9.getImageData(0,0,8,8).data;let s=0;for(let i=3;i<256;i+=4)s+=d[i];return s};
+function cvKeep(){cvS9=[];try{const L=CV9.filter(q=>q.deref());CV9.length=0;CV9.push(...L);const n=Math.min(16,L.length);for(let i=0;i<n;i++){const q=L[Math.floor(i*(L.length-1)/Math.max(1,n-1))],c=q.deref();if(!c||!c.width)continue;const s=cvP9(c);if(s>300)cvS9.push(q)}}catch(e){}}
+const cvGone=m=>{let n=0;try{for(const q of cvS9){const c=q.deref();if(c&&c.width&&!cvP9(c))n++}}catch(e){return 0}return n>=Math.min(m,cvS9.length||99)};
+let rcO9=0;function rec9(){if(rcO9)return;rcO9=1;cvL9=0;let o={};try{o=JSON.parse(sessionStorage.getItem('moonrabbit-rec')||'{}')}catch(e){}const n=Date.now(),k=n-(o.at||0)<18e4?(o.n||0)+1:1;if(k>3){msg('그림이 이상하면 게임을 껐다가 다시 켜 주세요');rcO9=0;return}const run=['play','pause','lvl'].includes(mode);try{if(run)asave(1);svW();sessionStorage.setItem('moonrabbit-rec',JSON.stringify({at:n,n:k,go:run?'run':mode=='title'?'':'lob'}))}catch(e){rcO9=0;return}location.reload()}
+function cvLook(m){if(!document.hidden&&LD9.ok&&(cvL9||cvGone(m)))rec9()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cvKeep();else{cvLook(2);setTimeout(()=>cvLook(3),500);setTimeout(()=>{cvLook(3);cvS9=[]},2000)}});cv.addEventListener('contextlost',()=>{cvL9=1});setInterval(()=>{if(cvL9)cvLook(9)},1000);
+/* 되살리려고 다시 연 것이면 첫 화면을 건너뛰고 하던 곳으로 */
+function recGo(){let o=null;try{o=JSON.parse(sessionStorage.getItem('moonrabbit-rec')||'null');if(o&&o.go){sessionStorage.setItem('moonrabbit-rec',JSON.stringify({...o,go:''}))}}catch(e){}if(!o||!o.go||Date.now()-o.at>9e4)return;const g=()=>{if(LD9.on){setTimeout(g,60);return}if(mode!='title')return;goHome();if(o.go=='run'&&runI())contRun()};g()}
 let lt=0;function frame(n){const raw=(n-lt)/1000||0,dt=Math.min(mode=='play'?.04:.1,raw);lt=n;if(!G||['title','sel','lob','dex','sav','bat','stg','pre','mail','gac','rate','gres','tal','pull'].includes(mode))crisp(true);if(['title','sel','lob','dex','sav','bat','stg','pre','mail','rnk','frd','cht','prf','shop','ttl','bag','avm'].includes(mode)){T+=dt;lobQ(raw);selT-=dt;if(mode=='stg')stScene(dt);else if(mode=='shop')shpS();else if(mode=='rnk')podS();else scene(mode=='sel'?1:mode=='title'?0:2)}else if(['gac','rate','gres'].includes(mode)){T+=dt;gacScene()}else if(mode=='tal'){T+=dt;talScene(dt)}else if(mode=='pull'){T+=dt;pullScene(dt)}else if(mode=='end'){T+=dt;crisp(true);endScene(dt)}else{flash*=Math.exp(-6*dt);crisp(false);if(mode=='play'&&raw<.2)autoQ(raw);if(mode=='play'&&cut){T+=dt;if((cut.t-=dt)<=0)cut=null}else if(mode=='play'&&sum){T+=dt;sumStep(dt)}else if(mode=='play'){if(slow>0)slow-=dt;step(slow>0&&!calm?dt*.3:dt)}world()}}
 function start(s){lp9(.66,'캐릭터를 준비하는 중');Promise.all(ldQ([RAR,...Object.keys(GRI).map(k=>imgOf(GRU,k,GRI[k])),...Object.keys(HTI).map(k=>imgOf(HUI,k,HTI[k])),...Object.keys(HKI).map(k=>imgOf(HKUI,k,HKI[k])),...Object.keys(S7I).map(k=>imgOf(S7U,k,S7I[k])),...Object.keys(K7I).map(k=>imgOf(K7U,k,K7I[k])),...Object.keys(Q7I).map(k=>imgOf(Q7U,k,Q7I[k]))])).then(()=>{huOk();HP.ok=1;fbLoad();try{roster()}catch(e){console.error(e)}start2(s)}).catch(e=>{console.error(e);ldF()})}
 const ldQ=L=>{let n=0;return L.map(q=>q.then(v=>{lp9(.66+.2*++n/L.length);return v}))};
 /* 첫 화면에 쓰는 맵, 요괴, 이펙트 그림과 글꼴까지 온 뒤에 로딩 화면을 걷는다. 12초가 넘으면 그냥 연다 */
 function ldW(){let ft=0;const t0=performance.now();try{Promise.all([document.fonts.load('20px Jua','달토끼 서바이벌 시작하기'),document.fonts.load('16px "IBM Plex Sans KR"','달토끼')]).then(()=>ft=1,()=>ft=1)}catch(e){ft=1}const go=()=>{const n=!!(Z&&(Z.r3||Z.rf))+!!(MBI||MBF)+!!(FBI.ok||FBI.no)+ft;lp9(.86+.035*n,'맵을 그리는 중');if(n==4||performance.now()-t0>12e3)ldC();else setTimeout(go,60)};go()}
-function start2(s){LD9.ok=1;if(s&&s.p){reset(s);show('pause')}else{try{who=clamp(+localStorage.getItem('moonrabbit-who')||0,0,CH.length-1)|0}catch(e){}Z=th5(lastW());show('title');hashIn()}requestAnimationFrame(loop);ldW()}
+function start2(s){LD9.ok=1;if(s&&s.p){reset(s);show('pause')}else{try{who=clamp(+localStorage.getItem('moonrabbit-who')||0,0,CH.length-1)|0}catch(e){}Z=th5(lastW());show('title');hashIn();recGo()}requestAnimationFrame(loop);ldW()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&['play','pause','lvl'].includes(mode)?{G,p:{...p,pend:p.pend+(mode=='lvl'?1:0)}}:{});
 keepB();connect();hot?.ready?hot.ready(start):start(hot?.data??{});
 /*TEST*/
