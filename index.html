@@ -448,17 +448,17 @@ let batL=0,FE=OPT;const stE=()=>{FE=batL&&OPT.bat?{...OPT,...STP.save,lob:Math.m
 let lpT=0,lpN=0,lpF=60,lpI=0,tchT=0;const kick=()=>{lpN=0;lpI=2;if(lpT){clearTimeout(lpT);lpT=0;requestAnimationFrame(loop)}};
 let W=0,H=0,S=1,D=1,lq=0,ema=.016,ok=0;
 /* 느린 기기: 효과(lq)를 먼저 줄이고 해상도(rz)는 나중에 조금만. 여유가 생기면 다시 올리고, 전투 밖에서는 늘 선명하다 */
-const QL=[[0,0],[1,0],[1,1],[2,1],[2,2]];let qi=0,rz=0,qw=8,qg=0,qb=0,qp=0,inF=true;
+const QL=[[0,0],[1,0],[1,1],[2,1],[2,2],[2,3]];let qi=0,rz=0,qw=8,qg=0,qb=0,qp=0,inF=true;
 function setQ(i){qi=i;lq=FE.fx<0?QL[i][0]:FE.fx;const z=qb>0||FE.res?0:QL[i][1];ok=0;qg=0;if(z!=rz){rz=z;size()}}
-function autoQ(raw){if(FE.fx>=0&&FE.res)return;const iv=1/Math.min(lpF,120);ema+=(raw-ema)*.03;ok++;if(qb>0)qb-=raw;
- /* 해상도를 낮췄는데도 빨라지지 않으면 원인이 다른 것: 선명하게 되돌린다 */if(qp&&ok==70){if(ema>qp*.92){qb=90;setQ(qi)}qp=0}
- if(ok>70&&ema>Math.max(.0205,iv*1.22)&&qi<4){const o=rz,e=ema;if(qg<0)qw=Math.min(120,qw*2);setQ(qi+1);qp=rz>o?e:0;ema=.016;qg=0}
+function autoQ(raw){if(FE.fx>=0&&FE.res)return;const iv=1/Math.min(lpF,120);ema+=(Math.min(raw,ema*2.5)-ema)*Math.min(.15,raw*1.8);ok+=raw*60;if(qb>0)qb-=raw;
+ /* 해상도를 낮췄는데도 빨라지지 않으면 원인이 다른 것: 선명하게 되돌린다 */if(qp&&ok>=70){if(ema>qp*.92){qb=90;setQ(qi)}qp=0}
+ if(ok>70&&ema>Math.max(.0205,iv*1.22)&&qi<(ema>.036?5:4)){const o=rz,e=ema;if(qg<0)qw=Math.min(120,qw*2);setQ(qi+1);qp=rz>o?e:0;ema=.016;qg=0}
  else if(ema<Math.max(.0178,iv*1.07)&&qi){if((qg+=raw)>qw){setQ(qi-1);qg=-1}}else if(qg>0)qg=0}
 /* 전투를 벗어나면 화면을 원래 해상도로 */
 let hq=3,lobN=0,lobS=0;function lobQ(raw){if(lpF<30||hq<3||!inF||raw>.2)return;lobS+=raw;if(++lobN>=90){if(lobS/lobN>Math.max(.024,1.4/lpF)&&!FE.res&&lpF>=30){hq=2.4;size()}lobN=lobS=0}}
 function crisp(on){if(on==inF)return;inF=on;size()}
 const IOS9=/iP(ad|hone|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,SA9=IOS9&&navigator.standalone===true;if(SA9)document.documentElement.classList.add('sa9');
-function size(){W=innerWidth;H=innerHeight;if(SA9)H=Math.max(H,document.body.offsetHeight||0);D=Math.min(FE.res||(inF?hq:[2.5,2,1.6][rz]),devicePixelRatio||1);if(!FE.res)D=Math.max(1,Math.min(D,Math.sqrt((inF?3.4e6:[2.3e6,1.7e6,1.2e6][rz])/Math.max(1,W*H))));cv.width=W*D;cv.height=H*D;if(IOS9)cv.getContext('2d').imageSmoothingQuality='high';S=clamp(Math.sqrt(W*H)/560,.7,2)}
+function size(){W=innerWidth;H=innerHeight;if(SA9)H=Math.max(H,document.body.offsetHeight||0);D=Math.min(FE.res||(inF?hq:[2.5,2,1.6,1.25][rz]),devicePixelRatio||1);if(!FE.res)D=Math.max(1,Math.min(D,Math.sqrt((inF?3.4e6:[2.3e6,1.7e6,1.2e6,7.5e5][rz])/Math.max(1,W*H))));cv.width=W*D;cv.height=H*D;if(IOS9)cv.getContext('2d').imageSmoothingQuality='high';S=clamp(Math.sqrt(W*H)/560,.7,2)}
 addEventListener('resize',()=>{size();kick()});size();
 
 /* ---------- 그림 ---------- */
@@ -490,7 +490,7 @@ let cmSet=0;const cmOn=()=>{if(cmSet)return;cmSet=1;const P=CanvasRenderingConte
 withBare=fn=>{const o=CM;CM=null;try{return fn()}finally{CM=o}},withCM=(c,fn)=>{if(!c||c==CM)return fn();cmOn();const o=CM;CM=c;try{return fn()}finally{CM=o}},
 /* 지금 캐릭터의 무기와 시너지에 쓸 색 */myCM=(w=who)=>isMu(w)?CMM:isDvS(w)?CMV:w==3&&SV.eq[3]==9?CMP:w==4&&SV.eq[4]==3?CMH:null;
 const GL={};function gl(c){if(c.length==4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];const i7=ck(c);if(GL[i7])return GL[i7];const s=nc(128,128),k=s.getContext('2d'),g=k.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,c);g.addColorStop(.3,c+'77');g.addColorStop(.65,c+'1c');g.addColorStop(1,c+'00');k.fillStyle=g;k.fillRect(0,0,128,128);return GL[i7]=s}
-const glow=(c,a,b,q,al=1)=>{x.globalAlpha=al;x.drawImage(gl(c),a-q,b-q,q*2,q*2)};
+const glow=(c,a,b,q,al=1)=>{x.globalAlpha=al;if(lq>1&&PX!=99){if(al<.07)return;q*=.8}x.drawImage(gl(c),a-q,b-q,q*2,q*2)};
 const mix=(c,d,u)=>{const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),a=p(c),b=p(d);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*u).toString(16).padStart(2,'0')).join('')};
 const el=(k,c,a,b,rx,ry,r=0)=>{if(ag&&rx>=7&&c.length==7){const g=k.createRadialGradient(a-rx*.35,b-ry*.45,rx*.1,a,b,Math.max(rx,ry)*1.1);g.addColorStop(0,mix(c,'#ffffff',.38));g.addColorStop(.55,c);g.addColorStop(1,mix(c,'#4a2a7a',.24));k.fillStyle=g}else k.fillStyle=c;k.beginPath();k.ellipse(a,b,rx,ry,r,0,TAU);k.fill()};
 const pg=(k,a,b,y0,y1,d)=>{const g=k.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);k.fillStyle=g;k.fill(new Path2D(d))};
@@ -3827,6 +3827,7 @@ function goShp(n){wake();tone(620,.12,'triangle',.05,930);show('shop');shV={};sh
 function goSel(){wake();unL();dock(0);choose(who);show('sel');refresh()}
 /* ===== 우편함: 새 편지는 맨 위에 한 줄 더한다. id는 한 번 정하면 바꾸지 않는다. 읽거나 받은 편지는 SV.ml에 남는다 ===== */
 const MAILS=[
+ {id:'patch-1231j',t:'랙이 걸려도 느려지지 않게',d:'2026.12.31',b:'기기가 버거워도 게임 시간이 제대로 흐르게 고쳤어요.\n\n1. 제시간에 흘러요: 화면이 끊겨도 게임이 슬로모션처럼 느려지지 않아요. 도전 기록도 실제 시간과 같이 가요.\n2. 더 빨리 가벼워져요: 끊기기 시작하면 1초 남짓 만에 이펙트와 화질을 알아서 낮추고, 여유가 생기면 다시 올려요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1231i',t:'삼족오의 새 모습',d:'2026.12.31',b:'보스 삼족오가 전설에 맞는 모습으로 바뀌었어요.\n\n1. 새 모습: 검은 깃 끝이 붉게 타오르고, 머리 뒤에 해를 두르고 날아와요.\n2. 세 발 까마귀: 주위를 도는 새들도 발이 셋인 까마귀로 바뀌었어요.\n3. 세기: 체력과 공격은 그대로예요.\n4. 더 또렷하게: 보스들이 살짝 투명하게 보이고 몸에 세로줄이 비치던 문제를 고쳤어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1231h',t:'캐릭터 화면 치장템 칸',d:'2026.12.31',b:'이제 캐릭터 화면에서 바로 치장템을 달 수 있어요.\n\n1. 치장템 칸: 스킨 옆에 새 칸이 생겼어요. 등 뒤, 발자취, 단짝을 골라 바로 달고 뺄 수 있어요.\n2. 상점으로 이어 보기: 아직 없는 치장템을 누르면 상점에서 입혀 볼 수 있어요.\n3. 단짝 자리: 로비와 캐릭터 화면에서 단짝이 얼굴을 가리거나 잘리지 않게 옮겼어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
  {id:'patch-1231g',t:'달밤 야시장이 열렸어요',d:'2026.12.31',b:'상점에 골드로만 사는 야시장이 생겼어요.\n\n1. 매일 바뀌는 물건: 밤 12시마다 뽑기권, 전용장비, 치장템, 4성 스킨이 새로 들어와요. 치장템과 4성 스킨은 10~20% 싸게 팔아요.\n2. 한정 테두리: 달밤 등불, 모란과 나비, 도깨비불, 보름달 떡방아, 구미호의 꼬리, 청룡과 여의주가 운이 좋은 날에만 하나씩 들어와요. 비쌀수록 드물게 나오고, 야시장에서만 살 수 있어요. 프로필에서 살아 움직여요.\n3. 더 예뻐진 테두리: 원래 있던 테두리도 금과 옥, 보석으로 조각한 것처럼 모두 새로 만들었어요.\n\n패치 기념으로 골드를 보내요!',gold:1000},
@@ -4009,7 +4010,7 @@ $('rkp').addEventListener('click',async e=>{if(e.target==$('rkp')||e.target.clos
 $('rkp').addEventListener('keydown',e=>{if(e.key=='Escape'){e.stopPropagation();rkX()}});
 for(const n of['rnk','frd']){const go=e=>{if(e.target.closest('button,a,input'))return;const b=e.target.closest('[data-u]');if(!b)return;if(e.type=='keydown'){if(e.key!='Enter'&&e.key!=' ')return;e.preventDefault()}const u=b.dataset.u,c=n=='rnk'?(RKX[rkh]&&RKX[rkh].A||[]).find(r=>r.id==u):null;goCard(u,n=='rnk'?rkh:0,c)};$(n).addEventListener('click',go);$(n).addEventListener('keydown',go)}
 /* 켜 둔 앱은 새 버전을 모른다. 로비에 있을 때 가끔 확인해서 알려 준다 */
-const BUILD9='1798677399';let up9T=0,up9V='';async function up9(){if(!BUILD9)return;if(!up9V&&Date.now()-up9T>18e4&&!document.hidden){up9T=Date.now();try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'}),v=q.ok?(await q.text()).trim():'';if(/^\d+$/.test(v)&&+v>+BUILD9)up9V=v}catch(e){}}$('upd9').hidden=!(up9V&&['lob','title'].includes(mode))}
+const BUILD9='1798682287';let up9T=0,up9V='';async function up9(){if(!BUILD9)return;if(!up9V&&Date.now()-up9T>18e4&&!document.hidden){up9T=Date.now();try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'}),v=q.ok?(await q.text()).trim():'';if(/^\d+$/.test(v)&&+v>+BUILD9)up9V=v}catch(e){}}$('upd9').hidden=!(up9V&&['lob','title'].includes(mode))}
 if(BUILD9){setInterval(up9,4000);$('upd9').onclick=()=>{$('upd9').disabled=true;try{save()}catch(e){}setTimeout(()=>location.replace(location.pathname+'?v='+up9V),700)}}
 $('rkb').onclick=goRnk;$('frb').onclick=goFrd;$('rkk').onclick=$('frk').onclick=()=>goHome();for(const i of[0,1]){$('rh'+i).onclick=()=>{wake();rkh=i;rkDraw()};$('rf'+i).onclick=()=>{wake();rkf=i;rkDraw()}}
 $('pfb').onclick=goPrf;$('pfk').onclick=()=>goHome();for(const n of['rnk','frd','prf']){$(n).addEventListener('submit',async e=>{e.preventDefault();wake();const f=e.target,b=f.querySelector('button');b.disabled=true;if(f.id=='fcf'){const v=$('fci').value;let m;try{m=await frAdd(v)}catch(er){console.error(er);m=socErr(er)}frM=m;if(/요청을 보냈|됐어요/.test(m)){$('fci').value='';tone(880,.2,'triangle',.06,1320)}b.disabled=false;frDraw();return}const m=await pfSet($('nki').value);if(m){$('nke').textContent=m;b.disabled=false;return}frEd=0;tone(880,.2,'triangle',.06,1320);msg('닉네임을 정했어요');prE=0;n=='rnk'?rkDraw():n=='prf'?prD():frDraw()});
@@ -4704,7 +4705,11 @@ function cvLook(m){if(!document.hidden&&LD9.ok&&(cvL9||cvGone(m)))rec9()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cvKeep();else{cvLook(2);setTimeout(()=>cvLook(3),500);setTimeout(()=>{cvLook(3);cvS9=[]},2000)}});cv.addEventListener('contextlost',()=>{cvL9=1});setInterval(()=>{if(cvL9)cvLook(9)},1000);
 /* 되살리려고 다시 연 것이면 첫 화면을 건너뛰고 하던 곳으로 */
 function recGo(){let o=null;try{o=JSON.parse(sessionStorage.getItem('moonrabbit-rec')||'null');if(o&&o.go){sessionStorage.setItem('moonrabbit-rec',JSON.stringify({...o,go:''}))}}catch(e){}if(!o||!o.go||Date.now()-o.at>9e4)return;const g=()=>{if(LD9.on){setTimeout(g,60);return}if(mode!='title')return;goHome();if(o.go=='run'&&runI())contRun()};g()}
-let lt=0;function frame(n){const raw=(n-lt)/1000||0,dt=Math.min(mode=='play'?.04:.1,raw);lt=n;if(!G||['title','sel','lob','dex','sav','bat','stg','pre','mail','gac','rate','gres','tal','pull'].includes(mode))crisp(true);if(['title','sel','lob','dex','sav','bat','stg','pre','mail','rnk','frd','cht','prf','shop','ttl','bag','avm'].includes(mode)){T+=dt;lobQ(raw);selT-=dt;if(mode=='stg')stScene(dt);else if(mode=='shop')shpS();else if(mode=='rnk')podS();else scene(mode=='sel'?1:mode=='title'?0:2)}else if(['gac','rate','gres'].includes(mode)){T+=dt;gacScene()}else if(mode=='tal'){T+=dt;talScene(dt)}else if(mode=='pull'){T+=dt;pullScene(dt)}else if(mode=='end'){T+=dt;crisp(true);endScene(dt)}else{flash*=Math.exp(-6*dt);crisp(false);if(mode=='play'&&raw<.2)autoQ(raw);if(mode=='play'&&cut){T+=dt;if((cut.t-=dt)<=0)cut=null}else if(mode=='play'&&sum){T+=dt;sumStep(dt)}else if(mode=='play'){if(slow>0)slow-=dt;step(slow>0&&!calm?dt*.3:dt)}world()}}
+let tDb=0,tEr=.016;/* 밀린 시간과 한 장에 걸리는 평균 시간 */
+function runT(raw){if(raw>1.5){tDb=0;raw=.016}tEr+=(Math.min(raw,.5)-tEr)*.15;tDb=Math.min(.6,tDb+raw);let a=Math.min(tDb,Math.max(Math.min(raw,.034),tEr*1.5));const t0=performance.now(),p0=p;
+ for(let i=0;a>1e-4&&i<24&&mode=='play'&&p==p0&&!cut&&!sum;i++){const d=a>.034?Math.min(1/30,a/2):a;a-=d;tDb-=d;if(slow>0)slow-=d;step(slow>0&&!calm?d*.3:d);if(performance.now()-t0>45)break}
+ if(mode!='play'||cut||sum||p!=p0)tDb=0}
+let lt=0;function frame(n){const raw=(n-lt)/1000||0,dt=Math.min(.1,raw);if(mode!='play')tDb=0;lt=n;if(!G||['title','sel','lob','dex','sav','bat','stg','pre','mail','gac','rate','gres','tal','pull'].includes(mode))crisp(true);if(['title','sel','lob','dex','sav','bat','stg','pre','mail','rnk','frd','cht','prf','shop','ttl','bag','avm'].includes(mode)){T+=dt;lobQ(raw);selT-=dt;if(mode=='stg')stScene(dt);else if(mode=='shop')shpS();else if(mode=='rnk')podS();else scene(mode=='sel'?1:mode=='title'?0:2)}else if(['gac','rate','gres'].includes(mode)){T+=dt;gacScene()}else if(mode=='tal'){T+=dt;talScene(dt)}else if(mode=='pull'){T+=dt;pullScene(dt)}else if(mode=='end'){T+=dt;crisp(true);endScene(dt)}else{flash*=Math.exp(-6*dt);crisp(false);if(mode=='play'&&raw<.6)autoQ(raw);if(mode=='play'&&cut){T+=dt;if((cut.t-=dt)<=0)cut=null}else if(mode=='play'&&sum){T+=dt;sumStep(dt)}else if(mode=='play')runT(raw);world()}}
 function start(s){lp9(.66,'캐릭터를 준비하는 중');Promise.all(ldQ([RAR,...Object.keys(GRI).map(k=>imgOf(GRU,k,GRI[k])),...Object.keys(HTI).map(k=>imgOf(HUI,k,HTI[k])),...Object.keys(HKI).map(k=>imgOf(HKUI,k,HKI[k])),...Object.keys(S7I).map(k=>imgOf(S7U,k,S7I[k])),...Object.keys(K7I).map(k=>imgOf(K7U,k,K7I[k])),...Object.keys(Q7I).map(k=>imgOf(Q7U,k,Q7I[k]))])).then(()=>{huOk();HP.ok=1;fbLoad();try{roster()}catch(e){console.error(e)}start2(s)}).catch(e=>{console.error(e);ldF()})}
 const ldQ=L=>{let n=0;return L.map(q=>q.then(v=>{lp9(.66+.2*++n/L.length);return v}))};
 /* 첫 화면에 쓰는 맵, 요괴, 이펙트 그림과 글꼴까지 온 뒤에 로딩 화면을 걷는다. 12초가 넘으면 그냥 연다 */
