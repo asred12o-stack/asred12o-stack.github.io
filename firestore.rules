@@ -20,7 +20,7 @@ service cloud.firestore {
         && (dev() || !n.matches('.*(개발자|운영자|관리자|달의 ?창조자).*'));
     }
     function okLv(v) {
-      return v is int && v >= 0 && v < 100000000 && v % 1000 <= 120 && v % 1000000 < 101000
+      return v is int && v >= 0 && v < 100000000 && v % 1000 <= 120 && v % 1000000 < 1000000
         && (v < 99000000 || dev());
     }
     function okSkin(d) {
@@ -66,6 +66,57 @@ service cloud.firestore {
         && d.at == request.time;
     }
 
+    // 친구 채팅과 클랜 채팅: 1초에 하나씩만 쓸 수 있다
+    function okRate(id) {
+      return getAfter(/databases/$(database)/documents/chatd/$(me())).data.id == id
+        && getAfter(/databases/$(database)/documents/chatd/$(me())).data.at == request.time;
+    }
+    // 반응: 내 칸 하나만 바꿀 수 있다
+    function okReact() {
+      let a = resource.data.get('r', {});
+      let b = request.resource.data.get('r', {});
+      return login() && !banned(me())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+        && b is map && b.size() <= 300
+        && b.diff(a).affectedKeys().hasOnly([me()])
+        && b[me()] is string && b[me()].size() <= 16;
+    }
+    function pal(id) {
+      let f = get(/databases/$(database)/documents/friends/$(id)).data;
+      return login() && f.st == 'a' && (f.from == me() || f.to == me());
+    }
+    // 클랜: 한 사람은 한 곳에만 들어간다. clanm/{계정 번호}에 어느 클랜인지 적는다
+    function inClan(c) {
+      return login() && exists(/databases/$(database)/documents/clanm/$(me()))
+        && get(/databases/$(database)/documents/clanm/$(me())).data.c == c;
+    }
+    function toClan(c) {
+      return !exists(/databases/$(database)/documents/clanm/$(me()))
+        && existsAfter(/databases/$(database)/documents/clanm/$(me()))
+        && getAfter(/databases/$(database)/documents/clanm/$(me())).data.c == c;
+    }
+    function okClan(d) {
+      return d.keys().hasOnly(['name', 'by', 'em', 'co', 'd', 'n', 'at', 'la'])
+        && okName(d.name) && d.by is string && d.by.size() <= 128
+        && d.em is int && d.em >= 0 && d.em <= 60 && d.co is int && d.co >= 0 && d.co <= 9
+        && d.d is string && d.d.size() <= 80 && d.at is int && d.la is int;
+    }
+    function okMember(d) {
+      return d.keys().hasOnly(['c', 'cn', 'name', 'ch', 'sk', 'lv', 't', 'at'])
+        && d.c is string && d.c.size() <= 40 && d.cn is string && d.cn.size() <= 12
+        && okName(d.name) && okLv(d.lv) && okSkin(d)
+        && d.t is int && d.t >= 0 && d.t <= 43200 && d.at is int;
+    }
+    // 묶음으로 바꾼 뒤 클랜 사람 수가 맞는지
+    function clanCount(c, k) {
+      return getAfter(/databases/$(database)/documents/clans/$(c)).data.n
+        == get(/databases/$(database)/documents/clans/$(c)).data.n + k;
+    }
+
+    // 새 규칙이 올라갔는지 게임이 확인하는 자리
+    match /feat/{id} {
+      allow read: if login();
+    }
     // 내 게임 기록: 나만 읽고 쓴다
     match /users/{uid}/{doc=**} {
       allow read, write: if mine(uid);
@@ -105,7 +156,60 @@ service cloud.firestore {
       allow create: if login() && okChat(request.resource.data) && !banned(me()) && canChat(me())
         && getAfter(/databases/$(database)/documents/chatt/$(me())).data.id == id
         && getAfter(/databases/$(database)/documents/chatt/$(me())).data.at == request.time;
+      allow update: if okReact();
       allow delete: if login() && (resource.data.u == me() || dev());
+    }
+    // 친구 채팅과 클랜 채팅을 마지막으로 쓴 때
+    match /chatd/{uid} {
+      allow create: if mine(uid) && request.resource.data.keys().hasOnly(['at', 'id'])
+        && request.resource.data.at == request.time;
+      allow update: if mine(uid) && request.resource.data.keys().hasOnly(['at', 'id'])
+        && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(1, 's');
+    }
+    // 클랜: 누구나 보고, 클랜장만 꾸민다
+    match /clans/{cid} {
+      allow read: if login();
+      allow create: if login() && !banned(me()) && okClan(request.resource.data)
+        && request.resource.data.by == me() && request.resource.data.n == 1 && toClan(cid);
+      allow update: if login() && (
+        (resource.data.by == me() && okClan(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d', 'em', 'co', 'by'])
+          && (request.resource.data.by == me()
+            || get(/databases/$(database)/documents/clanm/$(request.resource.data.by)).data.c == cid))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 30
+          && !banned(me()) && toClan(cid))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && request.resource.data.n == resource.data.n - 1 && request.resource.data.n >= 1
+          && inClan(cid)
+          && (resource.data.by == me() || !existsAfter(/databases/$(database)/documents/clanm/$(me()))))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['la'])
+          && request.resource.data.la is int && inClan(cid)));
+      allow delete: if login() && resource.data.by == me() && resource.data.n == 1
+        && !existsAfter(/databases/$(database)/documents/clanm/$(me()));
+      match /m/{id} {
+        allow read: if inClan(cid);
+        allow create: if inClan(cid) && okChat(request.resource.data) && !banned(me())
+          && canChat(me()) && okRate(id);
+        allow update: if inClan(cid) && okReact();
+        allow delete: if inClan(cid) && (resource.data.u == me()
+          || get(/databases/$(database)/documents/clans/$(cid)).data.by == me());
+      }
+    }
+    match /clanm/{uid} {
+      allow read: if login();
+      allow create: if mine(uid) && okMember(request.resource.data) && !banned(uid)
+        && existsAfter(/databases/$(database)/documents/clans/$(request.resource.data.c))
+        && (!exists(/databases/$(database)/documents/clans/$(request.resource.data.c))
+          || clanCount(request.resource.data.c, 1));
+      allow update: if mine(uid) && okMember(request.resource.data)
+        && request.resource.data.c == resource.data.c && request.resource.data.cn == resource.data.cn;
+      allow delete: if login()
+        && (!existsAfter(/databases/$(database)/documents/clans/$(resource.data.c))
+          ? mine(uid)
+          : ((mine(uid) || get(/databases/$(database)/documents/clans/$(resource.data.c)).data.by == me())
+            && clanCount(resource.data.c, -1)));
     }
     // 마지막으로 채팅을 쓴 때: 3초가 지나야 다시 적을 수 있다
     match /chatt/{uid} {
@@ -141,8 +245,19 @@ service cloud.firestore {
         && id == me() + '_' + request.resource.data.to;
       allow update: if login() && resource.data.to == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
-        && request.resource.data.st == 'a';
+        && request.resource.data.st == 'a'
+        || login() && resource.data.st == 'a' && (resource.data.from == me() || resource.data.to == me())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['la', 'lb'])
+        && request.resource.data.la is int && request.resource.data.lb == me();
       allow delete: if login() && (resource.data.from == me() || resource.data.to == me());
+      // 둘만 보는 채팅: 친구 사이일 때만 읽고 쓴다
+      match /m/{mid} {
+        allow read: if pal(id);
+        allow create: if pal(id) && okChat(request.resource.data) && !banned(me())
+          && canChat(me()) && okRate(mid);
+        allow update: if pal(id) && okReact();
+        allow delete: if pal(id) && resource.data.u == me();
+      }
     }
   }
 }
