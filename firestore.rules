@@ -85,6 +85,15 @@ service cloud.firestore {
       let f = get(/databases/$(database)/documents/friends/$(id)).data;
       return login() && f.st == 'a' && (f.from == me() || f.to == me());
     }
+    function isPal(id) {
+      return exists(/databases/$(database)/documents/friends/$(id))
+        && get(/databases/$(database)/documents/friends/$(id)).data.st == 'a';
+    }
+    function okRoom(d) {
+      return d.keys().hasOnly(['h', 'g', 'o', 'a', 'at'])
+        && d.h == me() && d.g == '' && d.a == '' && d.at is int
+        && d.o is string && d.o.size() <= 9000;
+    }
     // 클랜: 한 사람은 한 곳에만 들어간다. clanm/{계정 번호}에 어느 클랜인지 적는다
     function inClan(c) {
       return login() && exists(/databases/$(database)/documents/clanm/$(me()))
@@ -196,6 +205,32 @@ service cloud.firestore {
         allow delete: if inClan(cid) && (resource.data.u == me()
           || get(/databases/$(database)/documents/clans/$(cid)).data.by == me());
       }
+    }
+    // 협동: 두 기기가 서로를 찾을 때만 쓰는 쪽지. 이어지면 지운다
+    match /coop/{cd} {
+      allow get: if login() && (resource == null || resource.data.h == me()
+        || resource.data.g == '' || resource.data.g == me());
+      allow create: if login() && !banned(me()) && cd.matches('[0-9][0-9][0-9][0-9]')
+        && okRoom(request.resource.data);
+      allow update: if login() && !banned(me()) && (
+        ((resource.data.h == me() || resource.data.at < nowMs() - 600000) && okRoom(request.resource.data))
+        || (resource.data.g == '' && resource.data.h != me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['g', 'a'])
+          && request.resource.data.g == me()
+          && request.resource.data.a is string && request.resource.data.a.size() <= 9000));
+      allow delete: if login() && (resource.data.h == me() || resource.data.g == me());
+    }
+    // 협동 초대: 친구에게만 보낼 수 있고, 받은 사람만 본다
+    match /coinv/{uid} {
+      allow read, delete: if mine(uid);
+      allow create, update: if login() && !banned(me())
+        && request.resource.data.keys().hasOnly(['from', 'id', 'cd', 'n', 'dc', 'at'])
+        && request.resource.data.from == me() && request.resource.data.at is int
+        && request.resource.data.id is string && request.resource.data.id.size() <= 40
+        && request.resource.data.cd is string && request.resource.data.cd.size() <= 4
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.dc is string && request.resource.data.dc.size() <= 40
+        && (isPal(me() + '_' + uid) || isPal(uid + '_' + me()));
     }
     match /clanm/{uid} {
       allow read: if login();
