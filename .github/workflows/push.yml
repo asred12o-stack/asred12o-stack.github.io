@@ -1,0 +1,27 @@
+name: 야시장 알림
+on:
+  schedule:
+    # 한국 시각 8시, 12시, 16시, 20시. 밤 12시와 새벽 4시에는 보내지 않는다
+    - cron: '1 23,3,7,11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: ym-push
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --ignore-scripts web-push@3.6.7
+        working-directory: .github
+      - run: node push.mjs
+        working-directory: .github
+        env:
+          PUSH_KEY: ${{ secrets.PUSH_KEY }}
+          MODE: ${{ github.event_name }}
