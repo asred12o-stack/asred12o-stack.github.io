@@ -269,6 +269,16 @@ service cloud.firestore {
         && request.resource.data.m is string && request.resource.data.m.size() <= 200
         && request.resource.data.at is int;
     }
+    // 야시장 알림을 받을 주소. 암호로 적혀 있어서 읽어도 풀 수 없고, 보내는 쪽만 풀 수 있다
+    match /push/{uid} {
+      allow read: if true;
+      allow create, update: if login() && uid == me()
+        && request.resource.data.keys().hasOnly(['e', 'at'])
+        && request.resource.data.e is string && request.resource.data.e.size() < 3000
+        && request.resource.data.at is int
+        && request.resource.data.at > nowMs() - 600000 && request.resource.data.at < nowMs() + 600000;
+      allow delete: if login() && uid == me();
+    }
     // 친구: 두 사람만 보고, 받은 사람만 수락한다
     match /friends/{id} {
       allow read: if login() && (resource.data.from == me() || resource.data.to == me());
